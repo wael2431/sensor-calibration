@@ -107,9 +107,4 @@ Calibration can remove a systematic bias, correct a gain error or a non-linearit
 influence of another quantity if the model has it as an input. It cannot recover information the cheap sensor never
 measured: the DHT11 only reports whole degrees and whole percent, so some error remains whatever the algorithm.
 
-## Status
 
-- Verified on a PC with unit tests and with both commands run end to end against a simulated device
-  (`./tests/run_tests.sh`).
-- The firmware build and the behaviour on real hardware (sensor timing, flash storage, BLE) still have to be validated.
-- The DHT11 limits the sampling to about one measurement every 2 seconds.
