@@ -25,29 +25,47 @@ this project. Once a calibration is saved in flash, the reference sensor can be 
 
 ## Algorithms
 
-The aim is to compare approaches. Only the first one is implemented so far.
+Several algorithms are run **off-device**, on a PC, on the same collected data. None of them runs on the
+microcontroller. Each one acts as a *teacher*, and what is deployed is a degree-3 polynomial *distilled* from it:
+the teacher is sampled over the input range and a cubic is fitted to its predictions.
 
-| Algorithm | Status | Needs on the device |
+```
+collected data --> KAN                  --\
+              --> symbolic regression  ---+--> distillation --> cubic polynomial --> device
+              --> PINN                 --/
+```
+
+| Algorithm | Role | Status |
 |---|---|---|
-| **Polynomial** (degree <= 3) | implemented | integer arithmetic only |
-| **Symbolic regression** | to be tested | a polynomial approximation of the found formula today; the formula itself needs floating point or a CORDIC unit if it uses `sin`, `exp`, `log`... |
-| **PINN** (physics-informed neural network) | to be tested | a small neural-network runtime: FPU, or an NPU for larger models |
-| **KAN** (Kolmogorov-Arnold network) | to be tested | spline evaluation, possibly turned into lookup tables; an FPU or NPU for larger networks |
+| **KAN** (Kolmogorov-Arnold network) | teacher | run |
+| **Symbolic regression** | teacher | planned |
+| **PINN** (physics-informed neural network) | teacher | planned |
+| **Direct cubic fit** (least squares on the data, no teacher) | baseline | to add |
 
-## Why a polynomial first
+Every model is judged on data not used for training, with three errors against the reference sensor:
+the teacher alone (the best that algorithm can do), the distilled cubic (what the device really delivers),
+and the cubic against its teacher (what the distillation loses). The direct cubic fit is the baseline to beat.
 
-The first target is the **ESP32-C6**, which has no floating-point unit and no DSP or neural accelerator. A
-low-degree polynomial in fixed-point arithmetic is cheap there (a few multiplications per value) and easy to
-validate before it is applied. This is a choice made for today's hardware, not a limit of the approach: other
-hardware allows other models.
+## Why distill into a cubic polynomial
+
+- **The hardware.** The first target, the ESP32-C6, has no floating-point unit and no DSP or neural accelerator.
+  Running a KAN, a PINN or a formula with `exp` or `sin` there is costly, while a cubic in fixed point needs only a
+  few multiplications per value.
+- **One format for every teacher.** The device only knows how to evaluate a cubic, so the same firmware, the same
+  validation and the same small calibration message serve every algorithm. All teachers are compared through the
+  same deployed format.
+- **The price.** A cubic cannot follow everything a teacher has learned. That loss is measured, not assumed.
+
+This is a choice for today's hardware, not a limit of the approach. With more capable hardware, the teacher itself
+(or a richer student) can be deployed and the distillation step can be skipped:
 
 | Hardware feature | What it makes possible |
 |---|---|
-| No FPU, no accelerator (ESP32-C6) | fixed-point polynomial, lookup tables |
+| No FPU, no accelerator (ESP32-C6) | distilled fixed-point cubic, lookup tables |
 | FPU | floating-point formulas from symbolic regression, small float networks |
 | CORDIC unit (found on some MCUs) | formulas with trigonometric, logarithmic or exponential terms, in hardware |
-| DSP instructions | faster multiply-accumulate: bigger polynomials, spline or network layers |
-| NPU | neural-network inference: PINN, KAN, larger models |
+| DSP instructions | faster multiply-accumulate: higher-degree polynomials, spline or network layers |
+| NPU | running the teacher directly: PINN, KAN, larger models |
 
 ## Architecture
 
