@@ -45,6 +45,23 @@ collected data --> KAN                  --\
 Every model is judged on data not used for training, with three errors against the reference sensor:
 the teacher alone (the best that algorithm can do), the distilled cubic (what the device really delivers),
 and the cubic against its teacher (what the distillation loses). The direct cubic fit is the baseline to beat.
+### PINN (current model)
+
+A compact MLP (`2 -> 32 -> 32 -> 2`, 1,218 parameters, ~4.9 KB in float32)
+maps the DHT11 readings (T, RH) to the BME280 reference (T, RH). The loss adds
+a physics term to the data losses: both sensors are assumed to sample air with
+the same water-vapor partial pressure, computed with the Magnus formula.
+
+### Results (106 paired samples, validation split)
+
+| Metric | Raw DHT11 | PINN | Change |
+|---|---|---|---|
+| Temperature MAE (°C) | 1.351 | 0.364 | -73.1% |
+| Humidity MAE (%) | 1.591 | 1.930 | +21.3% |
+
+Temperature improves a lot, humidity degrades slightly: enforcing equal
+vapor pressure pushes the humidity estimate up when the temperature is
+corrected down.
 
 ## Why distill into a cubic polynomial
 
