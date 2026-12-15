@@ -37,9 +37,9 @@ collected data --> KAN                  --\
 
 | Algorithm | Role | Status |
 |---|---|---|
-| **KAN** (Kolmogorov-Arnold network) | teacher | run |
+| **KAN** (Kolmogorov-Arnold network) | teacher | planned |
 | **Symbolic regression** | teacher | planned |
-| **PINN** (physics-informed neural network) | teacher | planned |
+| **PINN** (physics-informed neural network) | teacher | run |
 | **Direct cubic fit** (least squares on the data, no teacher) | baseline | to add |
 
 Every model is judged on data not used for training, with three errors against the reference sensor:
